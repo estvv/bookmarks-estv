@@ -1,26 +1,13 @@
 import { Router } from 'express';
-import { generateToken } from '../middleware/auth.js';
+import { authMiddleware } from '../middleware/auth.js';
 
+// Signing in and out is on auth-estv (single sign-on). /me tells the frontend
+// who is signed in; without a session it answers 401 with `login`.
 const router = Router();
 
-router.post('/login', (req, res) => {
-  const { password } = req.body;
-
-  if (!password) {
-    return res.status(400).json({ success: false, error: 'Password required' });
-  }
-
-  const authPassword = process.env.AUTH_PASSWORD;
-  if (!authPassword) {
-    return res.status(500).json({ success: false, error: 'Server configuration error' });
-  }
-
-  if (password !== authPassword) {
-    return res.status(401).json({ success: false, error: 'Invalid password' });
-  }
-
-  const token = generateToken('user');
-  res.json({ success: true, data: { token } });
+router.get('/me', authMiddleware, (req, res) => {
+  const { username, display_name, is_admin } = req.sso!.user!;
+  res.json({ success: true, data: { username, display_name, is_admin } });
 });
 
 export default router;

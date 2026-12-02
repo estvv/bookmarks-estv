@@ -1,30 +1,21 @@
-import { Request, Response, NextFunction } from 'express';
-import jwt from 'jsonwebtoken';
+import type { NextFunction, Request, Response } from 'express';
+import { requireSso, sso } from '../auth/sso.js';
 
 export interface AuthRequest extends Request {
   userId?: string;
 }
 
+// Sign-in is the estv single sign-on (auth-estv): the browser sends the
+// estv_session cookie, auth-estv says whose it is and whether it may open
+// bookmarks. The data has a single owner: every allowed account sees it.
+const check = sso('bookmarks');
+
 export function authMiddleware(req: AuthRequest, res: Response, next: NextFunction) {
-  const authHeader = req.headers.authorization;
-
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ success: false, error: 'Missing authorization token' });
-  }
-
-  const token = authHeader.substring(7);
-
-  try {
-    const jwtSecret = process.env.JWT_SECRET || 'development-secret';
-    const decoded = jwt.verify(token, jwtSecret) as { userId: string };
-    req.userId = decoded.userId;
-    next();
-  } catch (error) {
-    return res.status(401).json({ success: false, error: 'Invalid or expired token' });
-  }
-}
-
-export function generateToken(userId: string): string {
-  const jwtSecret = process.env.JWT_SECRET || 'development-secret';
-  return jwt.sign({ userId }, jwtSecret, { expiresIn: '7d' });
+  check(req, res, (err?: unknown) => {
+    if (err) return next(err);
+    requireSso(req, res, () => {
+      req.userId = 'user';
+      next();
+    });
+  });
 }

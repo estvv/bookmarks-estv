@@ -13,8 +13,7 @@ services:
     environment:
       - DB_PATH=/app/data/bookmarks.db
       - PORT=8080
-      - AUTH_PASSWORD=${AUTH_PASSWORD}
-      - JWT_SECRET=${JWT_SECRET}
+      - APP_COMMIT=${APP_COMMIT:-}
     restart: unless-stopped
     deploy:
       resources:

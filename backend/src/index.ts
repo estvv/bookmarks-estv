@@ -28,17 +28,12 @@ const limiter = rateLimit({
 });
 app.use('/api', limiter);
 
-const loginLimiter = rateLimit({
-  windowMs: 60 * 1000,
-  max: 5,
-  message: { success: false, error: 'Too many login attempts' }
-});
 
 app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
+  res.json({ status: 'ok', commit: process.env.APP_COMMIT || 'dev' });
 });
 
-app.use('/api/auth', loginLimiter, authRoutes);
+app.use('/api/auth', authRoutes);
 app.use('/api/bookmarks', bookmarksRoutes);
 app.use('/api/folders', foldersRoutes);
 app.use('/api/shared', sharedRoutes);

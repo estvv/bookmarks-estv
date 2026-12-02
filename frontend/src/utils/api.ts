@@ -1,5 +1,6 @@
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 import type { Bookmark, Folder, PageMeta, SortOption } from '../types';
+import { redirectIfSignedOut } from './auth';
 
 // Public request: no auth token attached, no redirect on 401. Used for reads.
 async function publicRequest<T>(endpoint: string, options?: RequestInit): Promise<T> {
@@ -22,25 +23,21 @@ async function publicRequest<T>(endpoint: string, options?: RequestInit): Promis
   return data.data;
 }
 
-// Authenticated request: attaches Bearer token, surfaces auth errors to caller.
+// Authenticated request: the estv_session cookie goes with it (single
+// sign-on); signed out, the browser is sent to the sign-in page.
 async function authRequest<T>(endpoint: string, options?: RequestInit): Promise<T> {
-  const token = localStorage.getItem('token');
-
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...options?.headers as Record<string, string>,
   };
 
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
   const response = await fetch(`${API_BASE}${endpoint}`, {
     ...options,
     headers,
+    credentials: 'same-origin',
   });
 
-  if (response.status === 401) {
+  if (await redirectIfSignedOut(response)) {
     const err = new Error('Authentication required');
     (err as any).status = 401;
     throw err;
