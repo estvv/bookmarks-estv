@@ -17,7 +17,7 @@ export function BookmarkDetail() {
   const authed = isAuthenticated();
   const isNew = id === 'new';
 
-  // /bookmark/new requires auth — redirect to login
+  // /bookmark/new requires auth  redirect to login
   useEffect(() => {
     if (isNew && !authed) {
       navigate('/login', { replace: true });
